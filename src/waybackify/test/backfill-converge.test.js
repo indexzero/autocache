@@ -8,13 +8,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { backfill, converge, ledgerFingerprint } from '../backfill.js';
+import { emptyManifest } from '../manifest.js';
 
 const tmpRoot = () => fs.mkdtempSync(path.join(os.tmpdir(), 'backfill-converge-'));
 const wb = n => `https://web.archive.org/web/2002010100000${n}/http://example.org/${n}`;
 const THROTTLE = new Error('cacheCapture: replay returned HTTP 429 (transient archive.org trouble? retry)');
 
 /** A ledger of one capture list, as discover() returns it. */
-const ledger = urls => [{ file: 'site/captures.jsonl', manifest: { entries: {} }, captures: urls.map(wayback => ({ wayback })) }];
+const ledger = urls => [{ file: 'site/captures.jsonl', manifest: emptyManifest(), captures: urls.map(wayback => ({ wayback })) }];
 
 /** Deps over a mutable ledger: `against` marks everything unfetched. */
 function depsFor(state, cacheCapture) {
@@ -83,8 +84,29 @@ describe('backfill — the worklist is bound to the ledger that built it', () =>
   it('the fingerprint sees a changed rank and a changed replay flag', () => {
     const base = ledgerFingerprint(ledger([wb(1)]));
     assert.equal(ledgerFingerprint(ledger([wb(1)])), base);
-    assert.notEqual(ledgerFingerprint([{ file: 'f', manifest: { entries: {} }, captures: [{ wayback: wb(1), rank: 1 }] }]), base);
+    assert.notEqual(ledgerFingerprint([{ file: 'f', manifest: emptyManifest(), captures: [{ wayback: wb(1), rank: 1 }] }]), base);
     assert.notEqual(ledgerFingerprint(ledger([wb(1).replace('/http', 'id_/http')])), base);
+  });
+});
+
+describe('backfill — a document source is a capture like any other', () => {
+  it('a manifest source enters the fingerprint and the worklist, at rank 0 with the pages', async () => {
+    const root = tmpRoot();
+    const raw = 'https://web.archive.org/web/20020101000009id_/http://example.org/9.gif';
+    const doc = { ...emptyManifest(), sources: { 'http://example.org/doc': { wayback: wb(5), timestamp: '20020101000005' } } };
+    const plain = [{ file: 'post/wayback.json', manifest: emptyManifest(), captures: [] }];
+    const withSource = [{ file: 'post/wayback.json', manifest: doc, captures: [] }, { file: 'site/captures.jsonl', manifest: emptyManifest(), captures: [{ wayback: raw, rank: 0 }] }];
+    assert.notEqual(ledgerFingerprint(plain), ledgerFingerprint([withSource[0]]), 'adding a source changes the fingerprint');
+
+    const { captures } = await import('../ledger.js');
+    const items = captures(withSource);
+    assert.deepEqual(items.map(i => [i.waybackUrl, i.rank]).sort(), [[wb(5), 0], [raw, 0]].sort());
+
+    const capture = scripted();
+    const state = { ledger: withSource };
+    const deps = { ...depsFor(state, capture).deps, against: async d => ({ unfetched: captures(d), cached: [], interstitial: [], error: [] }) };
+    await backfill({ ledgerDir: 'l', root, delayMs: 0, deps });
+    assert.deepEqual(capture.calls, [wb(5), raw], 'the source is a page and precedes the raw capture');
   });
 });
 

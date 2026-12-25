@@ -19,7 +19,7 @@ npm run pipeline
 ```
 
 Before first publish (or from a checkout), run the standalone smoke instead.
-It packs the four workspace packages into tarballs, installs them into a
+It packs the six workspace packages into tarballs, installs them into a
 scratch consumer with plain npm — no workspace links anywhere — and runs the
 same pipeline through the installed bins:
 

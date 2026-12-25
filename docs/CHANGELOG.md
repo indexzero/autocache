@@ -66,4 +66,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [Unreleased]: https://github.com/indexzero/autocache/compare/0.6.0...HEAD
 [0.6.0]: https://github.com/indexzero/autocache/compare/@autocache/waybackify@0.5.0...0.6.0
-[0.5.0]: https://github.com/indexzero/autocache/releases/tag/0.5.0
+[0.5.0]: https://github.com/indexzero/autocache/releases/tag/@autocache/waybackify@0.5.0

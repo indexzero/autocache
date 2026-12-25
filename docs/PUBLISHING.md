@@ -1,70 +1,183 @@
-# Publish-readiness — where the two packages stand
+---
+status: "pre-flight for the 0.6.0 release. Nothing in this file is a publish."
+checked: "2026-12-25"
+sources:
+  - "https://docs.npmjs.com/trusted-publishers"
+  - "https://docs.npmjs.com/staged-publishing"
+  - "https://docs.npmjs.com/cli/v11/commands/npm-trust"
+  - "https://pnpm.io/cli/publish"
+  - "https://pnpm.io/cli/stage"
+---
 
-The goal was always open-sourceability: `src/waybackify` (the library) and
-`src/waybackify-cli` (the CLI) with zero knowledge of any site that embeds
-them. This records where that stands as of 2026-07-24 — what is
-ready, what is checked, and what remains an operator decision. **Nothing here
-is a publish**. It is the pre-flight.
+# Publishing: where the six packages stand
 
-## Names and scope
+This repository publishes six packages under the `@autocache` scope.
+This file records what is ready, what a check found on 2026-12-25, and what a
+maintainer must still decide. A maintainer starts every publish by hand.
 
-| package | `name` | version | `private` | bin |
+## Names and versions
+
+| directory | `name` | version here | latest on the registry | bin |
 |---|---|---|---|---|
-| `src/waybackify` | `@autocache/waybackify` | 0.0.0 | unset | — |
-| `src/waybackify-cli` | `@autocache/waybackify-cli` | 0.0.0 | unset | `waybackify` |
+| `src/waybackify` | `@autocache/waybackify` | 0.6.0 | 0.5.0 | none |
+| `src/waybackify-cli` | `@autocache/waybackify-cli` | 0.6.0 | 0.5.0 | `waybackify` |
+| `src/waybackify-crawl` | `@autocache/waybackify-crawl` | 0.6.0 | 0.5.0 | none |
+| `src/waybackify-serve` | `@autocache/waybackify-serve` | 0.6.0 | 0.5.0 | `waybackify-serve` |
+| `src/waybackify-site` | `@autocache/waybackify-site` | 0.6.0 | not published | none |
+| `src/waybackify-verify` | `@autocache/waybackify-verify` | 0.6.0 | 0.5.0 | none |
 
-Registry availability, checked 2026-07-24 with `npm view <name> name`:
+The registry column comes from `npm view <name> versions`. Five names hold
+`0.0.0-stage` and `0.5.0`. `@autocache/waybackify-site` answers 404, so its
+name is new on the registry.
 
-- `@autocache/waybackify-cli` — **404 (unpublished)**. A scoped name is
-  claimable only by the scope's owner, and `@autocache` (no dot) is a valid
-  npm scope.
-- `@autocache/waybackify` was not checked on that date. The library was
-  then named plain `waybackify`, which was unpublished and available.
+No package sets `"private"`. The root `autocache` package and the example
+under `examples/hypertext` are private and never publish.
 
-Both packages sit under the `@autocache` scope. The CLI's **bin** is
-`waybackify` — installing the CLI is what puts a `waybackify` command on PATH,
-while the library package ships no bin, so the two do not collide.
+The six packages move together. They name each other with `workspace:*`, and
+pnpm writes the exact version into each tarball. The packed
+`@autocache/waybackify-cli@0.6.0` depends on `@autocache/waybackify@0.6.0` and
+on no other version. A release is complete only when all six versions are on
+the registry.
 
-Neither package sets `"private"`, and both sit at version `0.0.0`. The
-`Publish` workflow (`.github/workflows/publish.yml`) runs `pnpm -r publish`
-when a GitHub release is published. Choosing a real version and cutting that
-release stay deliberate, operator-run steps.
+Publish with pnpm, never with npm. `npm pack` leaves `workspace:*` in the
+tarball, and no consumer can install that.
+
+## How a release publishes
+
+The `Publish` workflow (`.github/workflows/publish.yml`) runs when a GitHub
+release is published. It installs with the frozen lockfile, builds, and runs
+`pnpm -r publish --access public --no-git-checks`.
+
+A recursive publish skips a version that the registry already holds. The pnpm
+documentation says that it publishes "all the packages that have versions not
+yet published to the registry". A second run after a partial failure
+publishes only the packages that are still missing.
+
+A dry run on 2026-12-25 listed the six packages in this order: `waybackify`,
+`-serve`, `-site`, `-crawl`, `-verify`, `-cli`.
+
+A GitHub release needs a tag. The links at the foot of `docs/CHANGELOG.md`
+expect a tag named after the version, such as `0.6.0`. The 0.5.0 release has
+one tag per package instead, such as `@autocache/waybackify@0.5.0`.
+
+### Trusted publishing
+
+The workflow holds no npm token. It authenticates with a short-lived OIDC
+token, and the registry accepts that token only from a trusted publisher of
+the package. The npm documentation states these rules:
+
+- Each package has its own trusted publisher. For this repository the fields
+  are the user `indexzero`, the repository `autocache`, and the workflow
+  filename `publish.yml`. The fields are case-sensitive.
+- The trusted publisher must allow `npm publish`, because the workflow
+  publishes directly. A staged publish is always allowed.
+- npm does not check a trusted publisher when you save it. An error appears
+  only when the workflow publishes.
+- A new trusted publisher must complete its first publish within 2 days. After
+  2 days it expires, and nobody can use or edit it. Delete it and create a new
+  one.
+- The `repository.url` of each `package.json` must match the GitHub
+  repository. All six say `git+https://github.com/indexzero/autocache.git`.
+- The job must run on a GitHub-hosted runner with `id-token: write`. The
+  workflow has both.
+
+The `Publish` workflow has not run yet. The registry records a maintainer
+account as the publisher of 0.5.0, not a trusted publisher, and no version
+carries a provenance attestation. So this repository has no proof yet that
+the OIDC path works. Watch the first release that uses it.
+
+The npm documentation gives its version rule for the npm CLI: 11.5.1 or later
+on Node 22.14.0 or later. It does not name pnpm. The workflow publishes with
+pnpm 12.14.0 on Node 26. The pnpm documentation says that under trusted
+publishing pnpm attaches provenance to a public package from a public
+repository.
+
+## The first publish of a new name
+
+A name that the registry does not hold cannot have a trusted publisher. The
+`npm trust` documentation says: "The package you're configuring must already
+exist on the npm registry." The form on npmjs.com is in the settings of an
+existing package. So the `Publish` workflow cannot make the first publish of
+a new name. A maintainer makes it from a login on the `@autocache` scope.
+
+Today this applies to `@autocache/waybackify-site`.
+
+The documentation gives a maintainer two ways to create a name. Run either
+one with pnpm, from the package directory, on the commit of the release.
+
+- A direct publish: `pnpm publish --access public`. The workflow passes the
+  same flag.
+- A staged publish: `pnpm stage publish --access public`, then
+  `pnpm stage approve <stage-id>` with a one-time password. The npm
+  documentation says: "When you stage a package that does not yet exist, npm
+  publishes a placeholder version of the package with the version
+  0.0.0-stage." The five other names hold that placeholder from 2026-10-19.
+
+Then do these steps in order:
+
+1. Check the name with `npm view <name> versions`. The list must hold the
+   release version, and not only `0.0.0-stage`.
+2. Publish the GitHub release. The workflow publishes the other packages and
+   skips the version that the registry already holds.
+3. Add the trusted publisher of the new package just before the next
+   release. Use the package settings on npmjs.com, or run
+   `npm trust github <name> --file publish.yml --repo indexzero/autocache --allow-publish`.
+   The command needs npm 11.15.0 or later and two-factor authentication on
+   the account. A trusted publisher that is added earlier makes no publish
+   within 2 days and expires.
+
+So the first version of a new name has no provenance from the workflow.
+
+Open point for the maintainer: the npm documentation does not describe a
+first publish of a new name by a trusted publisher. It does not say whether a
+name that holds only the `0.0.0-stage` placeholder can take a trusted
+publisher. If it can, the workflow can publish the first real version with
+provenance. Nobody has tried that in this repository.
+
+When the CLI depends on a new package, add the package to the `overrides` in
+`examples/hypertext/smoke.mjs`. Without that line the smoke asks the registry
+for the new name and fails with E404.
+
+## What a tarball holds
+
+`pnpm run smoke:pack` packs every package and checks that each entry point in
+`exports`, `main`, and `bin` names a file in the tarball. It passes for all
+six.
+
+No package has a `files` allowlist, so a tarball holds every file that npm
+does not exclude by default. The test files ship. In
+`@autocache/waybackify@0.6.0`, 56 of 88 files are under `test/`.
 
 ## License
 
-Both packages declare `"license": "Apache-2.0"`, and the repo's root `LICENSE`
-is Apache License 2.0, so the package fields and the repository agree. Neither
-package carries its own `LICENSE` file yet. `npm pack` includes only a
-package-level `LICENSE`, so a tarball ships no license text until each package
-gets one. That is an operator item below.
+Every package declares `"license": "Apache-2.0"`, and the root `LICENSE` is
+the Apache License 2.0. No package has its own `LICENSE` file. `pnpm pack`
+copies the root `LICENSE` into each tarball, so all six tarballs carry the
+license text. A tarball from `npm pack` carries none.
 
-## READMEs stand alone
+## READMEs
 
-Both READMEs read correctly outside this repo:
+Four packages have a README: the library, the CLI, `-crawl`, and `-site`.
+`-serve` and `-verify` have none, so their registry pages show no text.
+In this repository, `docs/SERVE.md` covers the serving core and
+`docs/SYNC.md` covers `bucket verify`.
 
-- [`src/waybackify/README.md`](../src/waybackify/README.md) — API usage, the
-  Manifest / Universe / Ledger model, schema v2. No repo paths.
-- [`src/waybackify-cli/README.md`](../src/waybackify-cli/README.md) — the pinned surface-v2
-  command table, exit codes, the thin-wrapper rule. References the library as
-  `waybackify` (a sibling-relative link), not by a path.
+The READMEs of the library and the CLI link into `docs/` with relative paths.
+Those links work on GitHub and do not work on a registry page.
 
-The living docs in this directory (CACHE / REMASTER / SERVE / SYNC / GC)
-cross-link `src/waybackify-serve` sources for context. They document the
-serving system as much as the packages.
+## The boundary
 
-## The boundary proof
+Nothing under `src/` names the layout, the identifier conventions, or the
+paths of a site that embeds these packages. No CI job checks this rule.
+Review enforces it, so every change to a package carries that check.
 
-The rule is simple: nothing under `src/waybackify` or `src/waybackify-cli`
-names a site layout, a site's identifier conventions, or a site's paths. No
-CI job greps for the boundary in this repository. Review enforces it, so every
-change to either package carries that check.
+## Open points for the maintainer
 
-## What publishing would still need (operator decisions)
-
-1. Claim the `@autocache` scope on the registry, and check
-   `@autocache/waybackify` the same way.
-2. Pick initial versions and cut the GitHub release that triggers `Publish`.
-3. Add a package-level `LICENSE` file to each package so the tarball carries
-   the license text.
-4. `npm publish --dry-run` both packages and review the tarball file lists
-   (no `files` allowlist exists yet — everything not npm-defaulted ships).
+1. Check the trusted publisher of each of the six packages on npmjs.com
+   before a release. Only a maintainer can read that state. A trusted
+   publisher that never published has expired after 2 days.
+2. Make the first publish of `@autocache/waybackify-site` by hand, before
+   the GitHub release.
+3. Choose the tag name of a release. The changelog links expect `0.6.0`.
+4. Decide on a `files` allowlist, so that test files stay out of a tarball.
+5. Decide on a README for `-serve` and `-verify`.

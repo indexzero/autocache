@@ -44,7 +44,7 @@ const WB = 'https://web.archive.org/web/20140403040000/http://example.com/';
 // Flat verbs (top-level help) + the `site` source group and the three tier
 // groups; each group's subcommands
 // are snapshotted separately as `<group>-<verb>.txt`.
-const FLAT = ['manifest', 'rewrite', 'ledger', 'check', 'search', 'audit'];
+const FLAT = ['manifest', 'rewrite', 'ledger', 'merge', 'check', 'search', 'audit'];
 const GROUPS = {
   site: ['enumerate', 'export'],
   cache: ['add', 'fill', 'remediate', 'crawl', 'verify', 'status'],
@@ -53,7 +53,7 @@ const GROUPS = {
 };
 // Handler keys the bin + createCLI() wire (group verbs → cacheAdd, remasterBuild, …).
 const HANDLER_KEYS = [
-  'manifest', 'rewrite', 'ledger', 'check', 'search', 'audit',
+  'manifest', 'rewrite', 'ledger', 'merge', 'check', 'search', 'audit',
   'siteEnumerate', 'siteExport',
   'cacheAdd', 'cacheFill', 'cacheRemediate', 'cacheCrawl', 'cacheVerify', 'cacheStatus',
   'remasterBuild', 'remasterVerify',

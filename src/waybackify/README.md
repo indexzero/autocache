@@ -376,7 +376,7 @@ nothing fetched stops the pass (`reason: 'throttled'`) and the next pass
 starts after them. See [docs/BACKFILL.md](../../docs/BACKFILL.md).
 
 `sourceRefs(file, { manifest })` enumerates one file's wayback references
-(inline markdown refs, optionally the sibling `wayback.json`'s entries),
+(inline markdown refs, optionally the sibling `wayback.json`'s entries and sources),
 deduped and deterministically ordered — the per-file unit the CLI's
 enumeration surface wraps.
 

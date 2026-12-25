@@ -58,7 +58,7 @@ export function discover(root: string): DiscoveredManifest[];
 /** Every capture the ledger references, deduped by capture key (no cache root). */
 export function captures(discovered: DiscoveredManifest[]): WorklistItem[];
 
-/** Union a discovered ledger into one manifest (the seen-file bootstrap). */
+/** Union entries and sources separately, keeping each map's first-seen verdict. */
 export function flatten(discovered: DiscoveredManifest[]): Manifest;
 
 /** Classify every capture the ledger references by the cache root's sidecars. */

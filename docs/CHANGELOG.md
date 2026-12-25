@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
 ### 💥 Breaking
 - **A manifest capture needs a 14-digit timestamp**: `readManifest` and `validateManifest` reject a capture whose `timestamp` is not a string of exactly 14 digits (`YYYYMMDDHHMMSS`). The error is `invalid manifest — entry for <url> must have a 14-digit timestamp (YYYYMMDDHHMMSS): <value>`. Before, an entry with a short or missing timestamp passed. The rule covers `entries` and the new `sources` map. It applies wherever a manifest is read: a `wayback.json` in a ledger, the previous manifest at `-o`, and the seen file. No reader pads or repairs a short value. Write the full timestamp of the capture, which is the one in its replay URL. (#22)
 
@@ -62,5 +64,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The GitHub probe trusts a graft only inside the renamed repo**: a grafted deep link that redirects to a GitHub route such as `/login` or to another repo is inconclusive. The caller defers the link. Before, a login page that answered 200 counted as a rename. A redirect to the renamed repo's root is followed, and the root's own answer settles the graft. A redirect to `github.com` on a port other than the default is off GitHub, the same rule the deep-link parser applies. (#17)
 - **A GitHub route is not a deep link**: `githubRepo` returns null for a first path segment that names a GitHub route (`/orgs/...`, `/login/...`, `/settings/...`). It also rejects an owner or repo outside GitHub naming, and an owner may carry the underscore of an Enterprise Managed User. The repo root with only a query or a fragment is the home page, not a deep link. A path a fetch can move is not a deep link either. That means a backslash, a tab, or a line break in the text, or a segment that decodes to `.` or `..`. A raw space or accented letter is only percent-encoded, so such a link is still probed. A fetch of such a text requests another path, so the probe never fires for it. (#17)
 
-[Unreleased]: https://github.com/indexzero/autocache/compare/0.5.0...HEAD
+[Unreleased]: https://github.com/indexzero/autocache/compare/0.6.0...HEAD
+[0.6.0]: https://github.com/indexzero/autocache/compare/@autocache/waybackify@0.5.0...0.6.0
 [0.5.0]: https://github.com/indexzero/autocache/releases/tag/0.5.0
